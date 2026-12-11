@@ -16,6 +16,15 @@ public class PlayerViewController : MonoBehaviour
     Vector2 move;
     float pitch;
     float verticalSpeed;
+    
+    [SerializeField] float jumpHeight = 1.3f;
+    bool jumpRequested;
+
+    public void OnJump(InputAction.CallbackContext ctx)
+    {
+        if (ctx.performed)
+     jumpRequested = true;
+    }
 
     void Start()
     {
@@ -50,14 +59,22 @@ public class PlayerViewController : MonoBehaviour
 
     void MovePlayer()
     {
-        Vector3 velocity = (transform.right * move.x
-            + transform.forward * move.y) * moveSpeed;
+        bool grounded = controller.isGrounded;
+        if (grounded && verticalSpeed < 0f)
+        verticalSpeed = -2f;
+        
+        if (jumpRequested && grounded)
+        verticalSpeed = Mathf.Sqrt(-2f * gravity * jumpHeight);
 
-        if (controller.isGrounded && verticalSpeed < 0f)
-            verticalSpeed = -2f;
-
+        jumpRequested = false;
         verticalSpeed += gravity * Time.deltaTime;
+
+        Vector3 velocity = (transform.right * move.x
+        + transform.forward * move.y) * moveSpeed;
         velocity.y = verticalSpeed;
-        controller.Move(velocity * Time.deltaTime);
+
+        CollisionFlags hits = controller.Move(velocity * Time.deltaTime);
+        if ((hits & CollisionFlags.Above) != 0 && verticalSpeed > 0f)
+        verticalSpeed = 0f;
     }
 }
